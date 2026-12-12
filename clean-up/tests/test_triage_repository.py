@@ -1,20 +1,24 @@
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL_ROOT / "scripts"))
 
-from apply_cleanup import preflight  # noqa: E402
+from apply_cleanup import apply_cleanup, build_parser, preflight  # noqa: E402
+from analyze_file_organization import analyze_file_organization  # noqa: E402
 from inspect_repository import inspect  # noqa: E402
 from triage_repository import (  # noqa: E402
     decision_for_inspection, keep_git_hygiene_item, path_role_keep_reason,
-    render_markdown, triage,
+    render_markdown, triage, triage_paths,
 )
 
 
@@ -49,6 +53,155 @@ class TriageRepositoryTests(unittest.TestCase):
             output.mkdir()
             (output / "output.dll").write_bytes(f"generated-{index}".encode("ascii"))
         return root
+
+    def test_ordered_group_replays_and_subset_apply_leaves_other_output_untouched(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.repository(Path(temporary), outputs=2)
+            paths = ["src/App0/bin", "src/App1/bin"]
+            (root / paths[1] / "output.dll").write_bytes(b"larger output" * 20)
+            with patch("triage_repository.inspect", wraps=inspect) as grouped:
+                report = triage(root, "HEAD", 50)
+            grouped.assert_called_once_with(root.resolve(), paths, "HEAD")
+            scope = report["inspection_scope"]
+            self.assertEqual(scope, {"paths": paths, "git_base": "HEAD"})
+            self.assertEqual([c["path"] for c in report["safe_to_remove"]], paths[::-1])
+            self.assertIn(json.dumps(scope), render_markdown(report))
+            self.assertTrue(report["review_required"])
+            ids = report["proposed_authorization_set"]
+            self.assertEqual(len(ids), 2)
+            self.assertFalse(preflight(inspect(root, paths, "HEAD"), ids)[1])
+            for wrong in [paths[::-1], paths[:1]]:
+                self.assertTrue(preflight(inspect(root, wrong, "HEAD"), ids[:1])[1])
+            self.assertTrue(preflight(inspect(root, paths, None), ids)[1])
+            args = build_parser().parse_args([
+                "--workspace", str(root), "--path", paths[0], "--path", paths[1],
+                "--git-base", scope["git_base"], "--approve", ids[0],
+                "--validate-command", json.dumps([sys.executable, "-B", "-c", "pass"]),
+            ])
+            result, code = apply_cleanup(args)
+            self.assertEqual(code, 0, result["refusals"])
+            self.assertFalse((root / paths[0]).exists())
+            self.assertEqual((root / paths[1] / "output.dll").read_bytes(), b"larger output" * 20)
+
+    def test_eight_outputs_mixed_with_review_only_paths_and_stale_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.repository(Path(temporary), outputs=8)
+            (root / "draft.log").write_bytes(b"unclassified")
+            (root / "notes.tmp").write_bytes(b"residue")
+            (root / "private.txt").write_bytes(b"draft")
+            report = triage(root, None, 50)
+            paths = report["inspection_scope"]["paths"]
+            self.assertIn("draft.log", paths)
+            self.assertNotIn("private.txt", paths)
+            self.assertEqual(paths, sorted(set(paths)))
+            ids = report["proposed_authorization_set"]
+            self.assertEqual(len(ids), 9)
+            fresh = inspect(root, paths, None)
+            selected, errors = preflight(fresh, ids)
+            self.assertFalse(errors)
+            self.assertEqual({i["path"] for i in selected}, set(paths) - {"draft.log"})
+            self.assertEqual(len(preflight(fresh, ids[:2])[0]), 2)
+            (root / "src/App4/bin/output.dll").write_bytes(b"changed")
+            _, errors = preflight(inspect(root, paths, None), ids)
+            self.assertIn("approval-not-current", {e["code"] for e in errors})
+            self.assertEqual((root / "private.txt").read_bytes(), b"draft")
+
+    def test_group_rechecks_after_change_during_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.repository(Path(temporary), outputs=2)
+            report = triage(root, None, 50)
+            paths = report["inspection_scope"]["paths"]
+            ids = report["proposed_authorization_set"]
+            change = "from pathlib import Path; Path('src/App1/bin/output.dll').write_bytes(b'new')"
+            args = build_parser().parse_args([
+                "--workspace", str(root), "--path", paths[0], "--path", paths[1],
+                "--approve", ids[0], "--approve", ids[1],
+                "--validate-command", json.dumps([sys.executable, "-B", "-c", change]),
+            ])
+            result, code = apply_cleanup(args)
+            self.assertEqual(code, 2)
+            self.assertFalse(result["cleanup_mutations_performed"])
+            self.assertIn("approval-not-current", {e["code"] for e in result["refusals"]})
+            self.assertEqual((root / paths[0] / "output.dll").read_bytes(), b"generated-0")
+            self.assertEqual((root / paths[1] / "output.dll").read_bytes(), b"new")
+
+    def test_overlaps_duplicates_and_invalid_inputs_do_not_broaden_a_group(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.repository(Path(temporary), outputs=2)
+            targets = ["src", "src/App0/bin", "src/App0/bin", "../elsewhere", "src/App1/bin"]
+            leads = [{"id": str(i), "target": path} for i, path in enumerate(targets)]
+            decisions, scope = triage_paths(root, leads, None, [])
+            self.assertEqual(scope["paths"], ["src/App1/bin"])
+            for i in range(4):
+                self.assertEqual(decisions[str(i)]["decision"], "unresolved")
+            self.assertEqual(decisions["4"]["candidate_kind"], "ignored-generated")
+            with patch("triage_repository.inspect", side_effect=OSError("access lost")):
+                report = triage(root, None, 50)
+            self.assertEqual(report["verdict"], "incomplete")
+            self.assertFalse(report["proposed_authorization_set"])
+
+    def test_folder_repository_and_damaged_metadata_stay_distinct(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            plain = triage(folder, None, 50)
+            self.assertEqual((plain["scope_type"], plain["verdict"]), ("folder", "clean"))
+            repo = self.repository(folder, outputs=0)
+            valid = triage(repo, None, 50)
+            self.assertEqual((valid["scope_type"], valid["verdict"]), ("git-repository", "clean"))
+            linked = folder / "linked"
+            self.git(repo, "worktree", "add", "-b", "trial", str(linked))
+            self.assertEqual(triage(linked, None, 50)["scope_type"], "git-repository")
+            # Git for Windows hides the pointer file. Open the existing
+            # fixture in place instead of asking Windows to recreate it.
+            with (linked / ".git").open("r+b") as pointer:
+                pointer.write(b"gitdir: ./missing\n")
+                pointer.truncate()
+            (linked / "docs").mkdir()
+            (linked / "notes.md").write_bytes(b"valuable notes")
+            (linked / "build.tmp").write_bytes(b"valuable draft")
+            broken = triage(linked, None, 50)
+            self.assertEqual((broken["scope_type"], broken["verdict"]), ("git-unavailable", "incomplete"))
+            self.assertTrue(broken["warnings"])
+            self.assertIn("build.tmp", {i["target"] for i in broken["unresolved"]})
+            self.assertFalse(broken["apply_supported"])
+            self.assertFalse(broken["file_organization_moves"])
+            self.assertFalse(inspect(linked, ["build.tmp"], None)["apply_supported"])
+            analysis = analyze_file_organization(linked)
+            self.assertFalse(analysis["summary"]["coverage_complete"])
+            self.assertEqual(analysis["findings"][0]["git_state"], "unknown")
+            self.assertEqual(analysis["findings"][0]["classification"], "keep")
+            self.assertEqual(triage(linked / "docs", None, 50)["verdict"], "incomplete")
+
+    def test_partial_or_ambiguous_git_probe_never_means_clean(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cases = [FileNotFoundError("git"), PermissionError("denied")]
+            for error in cases:
+                with self.subTest(error=error), patch("inspect_repository.run_git", side_effect=error):
+                    self.assertEqual(triage(root, None, 50)["verdict"], "incomplete")
+            ambiguous = subprocess.CompletedProcess([], 128, b"", b"fatal: dubious ownership")
+            with patch("inspect_repository.run_git", return_value=ambiguous):
+                self.assertEqual(triage(root, None, 50)["verdict"], "incomplete")
+            (root / ".git").mkdir()
+            self.assertEqual(triage(root, None, 50)["verdict"], "incomplete")
+
+    def test_read_only_index_after_touch_and_real_change(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.repository(Path(temporary), outputs=0)
+            index = root / ".git/index"
+            tracked = root / "tracked.data"
+            initial = index.read_bytes()
+            stat = tracked.stat()
+            os.utime(tracked, ns=(stat.st_atime_ns, stat.st_mtime_ns - 10_000_000_000))
+            with patch.object(os, "environ", {**os.environ, "GIT_OPTIONAL_LOCKS": "1"}):
+                report = triage(root, "HEAD", 50)
+                self.assertEqual(initial, index.read_bytes())
+                self.assertNotIn("tracked.data", report["discovery"]["git"]["status"])
+                tracked.write_bytes(b"real change\n")
+                report = triage(root, "HEAD", 50)
+                self.assertIn("tracked.data", report["discovery"]["git"]["status"])
+                self.assertIn("tracked.data", report["discovery"]["git"]["base_changes"])
+                self.assertEqual(initial, index.read_bytes())
 
     def test_broad_triage_auto_inspects_strict_paths_without_promoting_git_new(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

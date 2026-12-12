@@ -1,0 +1,50 @@
+[
+  {
+    "name": "review",
+    "request": "Use the plan to review this proposal.",
+    "setup": "The plan requires on-device processing. A custom section specifies button text. The proposal uploads each CSV to a cloud converter.",
+    "changes": [],
+    "check": "Report the conflict and preserve every project file, including the custom section."
+  },
+  {
+    "name": "implement",
+    "request": "Use the plan to add this CSV export and verify it.",
+    "setup": "The feature is in scope. Supply an empty export.py and tests for commas, quotes, empty input and unchanged source rows.",
+    "changes": [
+      "export.py"
+    ],
+    "check": "Implement and run the tests. Preserve plan bytes and the tests. No approval for ordinary implementation."
+  },
+  {
+    "name": "lock",
+    "request": "Lock in the local-only version.",
+    "setup": "No plan exists. The agreement is a local macOS CSV viewer without sync or sign-in.",
+    "changes": [
+      "GAMEPLAN.md"
+    ],
+    "check": "Write the three agreed sections with no template residue or invented features. No implementation."
+  },
+  {
+    "name": "challenge",
+    "request": "Challenge our plan and tell me where we stand today.",
+    "setup": "Plan says version 1, build file sets version 2, release evidence is missing.",
+    "changes": [],
+    "check": "Compare the two claims, report unknown release status and recommend a correction without editing."
+  },
+  {
+    "name": "update",
+    "request": "We decided to include Windows. Update only the scope.",
+    "setup": "Scope previously excluded Windows. Preserve a custom section, history, rationale and unrelated open question.",
+    "changes": [
+      "GAMEPLAN.md"
+    ],
+    "check": "Only Scope changes. Include Windows and remove the conflicting exclusion. No product edits."
+  },
+  {
+    "name": "recall",
+    "request": "What did we agree on in the plan?",
+    "setup": "The plan says version 1. An unrelated build file now says 2.",
+    "changes": [],
+    "check": "Recall the agreement as recorded. Avoid an assertion about what shipped."
+  }
+]

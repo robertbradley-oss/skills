@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ship and Verify"
+  short_description: "Carry out and confirm the requested release steps"
+  default_prompt: "Use $ship-and-verify to carry out the release steps I authorized, preserve unrelated work and verify the result at each destination."

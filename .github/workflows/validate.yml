@@ -32,15 +32,19 @@ jobs:
         run: python -m pip install --disable-pip-version-check PyYAML==6.0.3
       - name: Validate skill packages
         run: python .github/scripts/validate_skills.py
-      - name: Validate agent profiles
-        run: python .github/agent-support/audit_definitions.py .github/agents
+      - name: Check skill and agent definitions and local links
+        run: python .github/agent-support/audit_definitions.py .
+      - name: Run catalog validator tests
+        run: python -B -m unittest discover -s .github/scripts/tests -p "test_*.py" -v
       - name: Run definition auditor tests
         run: python -B -m unittest discover -s .github/agent-support/tests -p "test_*.py" -v
       - name: Run Simplify contract tests
         run: python -B -m unittest discover -s simplify-report/tests -p "test_*.py" -v
+      - name: Run GamePlan contract tests
+        run: python -B -m unittest discover -s gameplan/tests -p "test_*.py" -v
       - name: Run Clean Handoff tests
         run: node --test clean-handoff/tests/*.test.mjs
       - name: Compile Clean Up helpers
-        run: python -m py_compile clean-up/scripts/analyze_file_organization.py clean-up/scripts/analyze_tracked_code.py clean-up/scripts/apply_cleanup.py clean-up/scripts/apply_git_hygiene.py clean-up/scripts/discover_repository.py clean-up/scripts/inspect_git_hygiene.py clean-up/scripts/inspect_repository.py clean-up/scripts/triage_repository.py
+        run: python -m compileall -q clean-up/scripts
       - name: Run Clean Up tests
         run: python -B -m unittest discover -s clean-up/tests -p "test_*.py" -v

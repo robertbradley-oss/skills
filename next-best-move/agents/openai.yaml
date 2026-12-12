@@ -1,0 +1,4 @@
+interface:
+  display_name: "Next Best Move"
+  short_description: "Choose one project priority and how to verify it"
+  default_prompt: "Use $next-best-move to recommend one next action for this project, explain why it matters now and tell me how to know it worked."

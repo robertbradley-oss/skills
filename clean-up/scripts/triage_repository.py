@@ -15,7 +15,7 @@ from analyze_file_organization import analyze_file_organization
 from analyze_tracked_code import analyze_tracked_code
 from discover_repository import discover, evidence_text, markdown_cell
 from inspect_git_hygiene import inspect_git_hygiene
-from inspect_repository import fingerprint_summary, inspect
+from inspect_repository import fingerprint_summary, inspect, normalize_relative_path, write_markdown
 
 
 OUTPUT_SCHEMA = "clean-up-triage/v6"
@@ -123,34 +123,76 @@ def decision_for_inspection(lead: dict[str, Any], item: dict[str, Any]) -> dict[
     }
 
 
-def triage_path_lead(root: Path, lead: dict[str, Any], git_base: str | None) -> dict[str, Any]:
-    try:
-        inspection = inspect(root, [lead["target"]], git_base)
-    except (OSError, ValueError) as exc:
-        return {
-            "lead_id": lead["id"], "path": lead["target"], "decision": "unresolved",
-            "reason": f"Exact Inspect failed: {exc}", "inspection": None,
-        }
-    items = inspection.get("items", [])
-    if inspection.get("refusals") or len(items) != 1:
-        messages = [str(item.get("message")) for item in inspection.get("refusals", [])]
-        reason = "; ".join(message for message in messages if message) or "Exact Inspect did not return one item."
-        return {
-            "lead_id": lead["id"], "path": lead["target"], "decision": "unresolved",
-            "reason": reason, "inspection": inspection,
-        }
-    item = items[0]
+def path_result(lead: dict[str, Any], item: dict[str, Any], inspection: dict[str, Any]) -> dict[str, Any]:
     decision = decision_for_inspection(lead, item)
+    candidate = decision["decision"] == "safe-to-remove"
     return {
         "lead_id": lead["id"],
         "path": lead["target"],
         **decision,
-        "candidate_id": item.get("id") if decision["decision"] == "safe-to-remove" else None,
+        "candidate_id": item["id"] if candidate else None,
         "candidate_kind": item.get("candidate_kind"),
         "bytes": current_bytes(item.get("current", {})),
         "fingerprint": fingerprint_summary(item.get("current", {})),
-        "inspection": inspection,
+        # Retain this item's evidence without repeating every other tree.
+        "inspection": {
+            **inspection, "items": [item],
+            "provisional_authorization_set": [item["id"]] if candidate else [],
+        },
     }
+
+
+def triage_paths(
+    root: Path, leads: list[dict[str, Any]], git_base: str | None,
+    warnings: list[dict[str, str]],
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    results: dict[str, dict[str, Any]] = {}
+    empty_scope = {"paths": [], "git_base": git_base}
+
+    def preserve(lead: dict[str, Any], reason: str) -> None:
+        results[lead["id"]] = {
+            "lead_id": lead["id"], "path": lead["target"], "decision": "unresolved",
+            "reason": reason, "inspection": None,
+        }
+
+    # A container must never swallow a more specific lead. Retain the
+    # container for review and inspect only its non-overlapping children.
+    by_path: dict[Path, dict[str, Any]] = {}
+    duplicates: set[Path] = set()
+    for lead in leads:
+        path = lead["target"]
+        normalized, error = normalize_relative_path(path)
+        if error or normalized != path:
+            preserve(lead, error or "Path would change during normalization.")
+        elif Path(path) in by_path:
+            duplicates.add(Path(path))
+            preserve(lead, "Duplicate inspection target.")
+        else:
+            by_path[Path(path)] = lead
+    parents = {parent for path in by_path for parent in path.parents}
+    for key in duplicates | parents.intersection(by_path):
+        preserve(by_path.pop(key), "Duplicate or overlapping target. Preserve for review.")
+    paths = sorted(lead["target"] for lead in by_path.values())
+    if not paths:
+        return results, empty_scope
+
+    try:
+        inspection = inspect(root, paths, git_base)
+        if inspection["refusals"]:
+            raise ValueError(". ".join(item["message"] for item in inspection["refusals"]))
+        if not inspection["apply_supported"] or [item["path"] for item in inspection["items"]] != paths:
+            raise ValueError("The inspected paths differ from the requested scope.")
+    except (OSError, ValueError) as exc:
+        message = f"Grouped path inspection failed. {exc}"
+        warnings.append({"code": "path-inspection-failed", "message": message})
+        for lead in by_path.values():
+            preserve(lead, message)
+        return results, empty_scope
+
+    for item in inspection["items"]:
+        lead = by_path[Path(item["path"])]
+        results[lead["id"]] = path_result(lead, item, inspection)
+    return results, inspection["scope"]
 
 
 def unresolved_lead(lead: dict[str, Any], reason: str | None = None) -> dict[str, Any]:
@@ -409,7 +451,7 @@ def verdict_for(result: dict[str, Any]) -> tuple[str, str]:
     hygiene = summary["git_hygiene_count"]
     code_reviews = summary.get("tracked_code_review_count", 0)
     if incomplete:
-        return "incomplete", "The cleanup audit is incomplete; do not call the workspace clean from this run."
+        return "incomplete", "The cleanup audit is incomplete. Check the warnings and scan limits."
     if candidates or git_candidates:
         unresolved_note = (
             f" {unresolved} unresolved lead(s) still prevent a fully clean verdict."
@@ -417,14 +459,14 @@ def verdict_for(result: dict[str, Any]) -> tuple[str, str]:
         )
         parts = []
         if candidates:
-            parts.append(f"{candidates} proven whole-path candidate(s) can recover {format_bytes(recoverable)}")
+            parts.append(f"{candidates} whole-path candidate(s) totaling {format_bytes(recoverable)}")
         if git_candidates:
-            parts.append(f"{git_candidates} proven Git hygiene candidate(s) can be removed")
+            parts.append(f"{git_candidates} separate Git hygiene candidate(s)")
         if organization_moves:
             parts.append(f"{organization_moves} exact file move(s) are recommended")
         return (
             "cleanup-recommended",
-            f"Cleanup is recommended: {'; '.join(parts)}.{unresolved_note}",
+            f"Review {' and '.join(parts)} before taking action.{unresolved_note}",
         )
     if organization_moves:
         return (
@@ -446,6 +488,8 @@ def verdict_for(result: dict[str, Any]) -> tuple[str, str]:
             "clean",
             f"The workspace is generally clean; {code_reviews} tracked-code review lead(s) remain report-only.",
         )
+    if result["scope_type"] == "folder":
+        return "clean", "The folder scan found no cleanup items. Git checks do not apply."
     return "clean", "The workspace is clean based on the completed read-only audit."
 
 
@@ -471,13 +515,7 @@ def triage(
         raise ValueError("max-organization-bytes must be positive")
     discovery = discover(workspace, git_base, max_leads, max_files, max_hash_bytes)
     root = Path(discovery["workspace"])
-    warnings = [
-        item for item in discovery["warnings"]
-        if not (
-            discovery["scope_type"] == "folder"
-            and item.get("code") == "git-unavailable"
-        )
-    ]
+    warnings = list(discovery["warnings"])
     result: dict[str, Any] = {
         "schema": OUTPUT_SCHEMA,
         "mode": "triage",
@@ -512,10 +550,9 @@ def triage(
         and lead["surface"] == "path"
         and lead["signal"] in AUTO_INSPECT_SIGNALS
     ]
-    selected_ids = {lead["id"] for lead in inspectable[:max_inspections]}
-    path_results: dict[str, dict[str, Any]] = {}
-    for lead in inspectable[:max_inspections]:
-        path_results[lead["id"]] = triage_path_lead(root, lead, git_base)
+    path_results, result["inspection_scope"] = triage_paths(
+        root, inspectable[:max_inspections], git_base, warnings,
+    )
 
     tracked_code_analysis: dict[str, Any] | None = None
     if discovery["scope_type"] == "git-repository":
@@ -534,6 +571,8 @@ def triage(
         file_organization_analysis = analyze_file_organization(
             root, max_organization_files, max_organization_bytes,
         )
+        if file_organization_analysis["scope_type"] != discovery["scope_type"]:
+            raise ValueError("Git scope changed or could not be verified during organization checks.")
         result["file_organization"] = list(file_organization_analysis.get("findings", []))
         result["file_organization_moves"] = [
             item for item in result["file_organization"]
@@ -546,7 +585,9 @@ def triage(
         result["file_organization_coverage"] = list(
             file_organization_analysis.get("coverage_gaps", [])
         )
-        result["warnings"].extend(file_organization_analysis.get("warnings", []))
+        for warning in file_organization_analysis.get("warnings", []):
+            if warning not in warnings:
+                warnings.append(warning)
     except (OSError, ValueError) as exc:
         result["warnings"].append({
             "code": "file-organization-analysis-failed", "message": str(exc),
@@ -577,8 +618,6 @@ def triage(
                             "bytes": item.get("bytes", 0), "reason": item["reason"],
                             "evidence_summary": item.get("fingerprint", "unknown"),
                         })
-            elif lead["id"] in selected_ids:
-                raise AssertionError("Selected path was not inspected")
             else:
                 keep_reason = path_role_keep_reason(root, lead)
                 if keep_reason:
@@ -634,7 +673,7 @@ def triage(
     result["tracked_code"].sort(key=lambda item: (item["path"], item["line"], item["symbol"]))
     result["file_organization"].sort(key=lambda item: item["path"].casefold())
     result["proposed_authorization_set"] = [
-        item["candidate_id"] for item in result["safe_to_remove"] if item.get("candidate_id")
+        item["candidate_id"] for item in sorted(result["safe_to_remove"], key=lambda item: item["path"])
     ]
     result["proposed_git_authorization_set"] = [
         item["candidate_id"] for item in result["git_hygiene_candidates"]
@@ -647,8 +686,8 @@ def triage(
         "discovery_truncated": discovery["summary"]["truncated"],
         "filesystem_scan_truncated": discovery["summary"].get("filesystem_scan_truncated", False),
         "duplicate_hash_budget_exhausted": discovery["summary"].get("duplicate_hash_budget_exhausted", False),
-        "auto_inspect_count": len(path_results),
-        "auto_inspect_truncated": len(inspectable) > len(path_results),
+        "auto_inspect_count": len(result["inspection_scope"]["paths"]),
+        "auto_inspect_truncated": len(inspectable) > max_inspections,
         "git_hygiene_inspect_count": len(git_results),
         "git_hygiene_inspection_truncated": git_inspection_truncated,
         "safe_to_remove_count": len(result["safe_to_remove"]),
@@ -699,8 +738,8 @@ def format_bytes(value: int) -> str:
 def render_markdown(result: dict[str, Any], details_limit: int = 10) -> str:
     lines = [
         "# Clean Up triage", "", "## Bottom line", "", result["headline"],
-        "", f"Repository verdict: `{result['verdict']}`", "",
-        "## Safe to remove", "",
+        "", f"Repository verdict: `{result['verdict']}`", f"Scope: `{result['scope_type']}`", "",
+        "## Candidates for review", "",
     ]
     if result["safe_to_remove"]:
         lines.extend([
@@ -714,9 +753,13 @@ def render_markdown(result: dict[str, Any], details_limit: int = 10) -> str:
                 f"{markdown_cell(item['reason'])} |"
             )
         authorization = ", ".join(f"`{item}`" for item in result["proposed_authorization_set"])
-        lines.extend(["", f"Proposed authorization set: {authorization}"])
+        lines.extend([
+            "", f"Provisional IDs pending reference and context review: {authorization}",
+            "", "Keep this full inspection scope in order, even for a subset of IDs.",
+            "```json", json.dumps(result["inspection_scope"]), "```",
+        ])
     else:
-        lines.append("No whole-path deletion is currently proven safe.")
+        lines.append("No whole-path candidates were established.")
 
     lines.extend(["", "## What remains unresolved", ""])
     unresolved = result["repository_attention"] + result["unresolved"]
@@ -751,6 +794,8 @@ def render_markdown(result: dict[str, Any], details_limit: int = 10) -> str:
         hidden_code = len(result["tracked_code"]) - min(len(result["tracked_code"]), details_limit)
         if hidden_code:
             lines.extend(["", f"{hidden_code} additional tracked-code lead(s) are retained in the JSON evidence."])
+    elif result["scope_type"] != "git-repository":
+        lines.append("Tracked-code analysis was outside the verified scope.")
     else:
         lines.append("No tracked dead-code leads were found in supported source files.")
     if result["tracked_code_coverage"]:
@@ -809,11 +854,13 @@ def render_markdown(result: dict[str, Any], details_limit: int = 10) -> str:
                 f"{markdown_cell(item['reason'])} |"
             )
         authorization = ", ".join(f"`{item}`" for item in result["proposed_git_authorization_set"])
-        lines.extend(["", f"Proposed Git authorization set: {authorization}", ""])
+        lines.extend(["", f"Separate Git IDs pending review: {authorization}", ""])
     if result["git_hygiene"]:
         lines.append(
             f"{len(result['git_hygiene'])} branch or worktree item(s) remain review-only."
         )
+    elif result["scope_type"] != "git-repository":
+        lines.append("Git hygiene was outside the verified scope.")
     elif not result["git_hygiene_candidates"]:
         lines.append("No removable branch or worktree hygiene items were found.")
     if result["git_hygiene_keep"]:
@@ -831,7 +878,7 @@ def render_markdown(result: dict[str, Any], details_limit: int = 10) -> str:
         "", "Triage and its exact inspections made no filesystem or Git mutations.",
         "Discovery `PD-...` IDs never authorize removal.",
         "Tracked-code `DC-...` IDs are review handles only and never authorize Apply.",
-        "Triage decides move, keep, delete, or preserve automatically; it asks the user only for mutation authorization.",
+        "Review references and current purpose before proposing any change.",
         "File-organization `FO-...` IDs record decisions but never authorize Apply.",
         "Path `PC-...` and Git hygiene `GC-...` candidates require their separate Apply commands, explicit approval, and fresh verification.",
     ])
@@ -878,7 +925,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"schema": OUTPUT_SCHEMA, "error": str(exc)}, indent=2))
         return 1
     if args.format == "markdown":
-        sys.stdout.write(render_markdown(result, args.details_limit))
+        write_markdown(render_markdown(result, args.details_limit))
     else:
         json.dump(result, sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")

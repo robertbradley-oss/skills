@@ -1,4 +1,4 @@
 interface:
   display_name: "GamePlan"
   short_description: "Lightweight shared project direction"
-  default_prompt: "Use $gameplan to create, recall, challenge, or update a concise GAMEPLAN.md containing the agreed Outcome, Scope, and essential Guardrails without adding execution approvals, task tracking, or cleanup bureaucracy."
+  default_prompt: "Use $gameplan for the requested work. Treat the plan as context and change GAMEPLAN.md only when I ask you to record or update the plan."

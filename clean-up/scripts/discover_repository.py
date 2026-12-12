@@ -17,6 +17,7 @@ from inspect_repository import (
     is_reserved_path,
     repository_evidence,
     run_git,
+    write_markdown,
 )
 
 
@@ -508,13 +509,18 @@ def discover(
         raise ValueError("max-hash-bytes must be positive")
 
     git, refusals = repository_evidence(root, git_base)
+    scope_type = "git-repository" if git.get("available") else "git-unavailable"
+    if any(item["code"] == "not-a-worktree" for item in refusals):
+        scope_type = "folder"
+        if git_base is None:
+            refusals = [item for item in refusals if item["code"] != "not-a-worktree"]
     result: dict[str, Any] = {
         "schema": OUTPUT_SCHEMA,
         "mode": "discover",
         "mutations_performed": False,
         "apply_supported": False,
         "workspace": str(root),
-        "scope_type": "git-repository" if git.get("available") else "folder",
+        "scope_type": scope_type,
         "git": git,
         "summary": {},
         "leads": [],
@@ -529,6 +535,10 @@ def discover(
         summary.update(discover_branch_leads(root, leads, result["warnings"], max_leads))
         summary.update(discover_worktree_leads(root, leads, result["warnings"], max_leads))
         summary["git_reference_errors"] = discover_integrity_lead(root, leads, max_leads)
+        if summary["git_reference_errors"]:
+            result["warnings"].append(warning(
+                "git-reference-error", "Git could not verify repository references.",
+            ))
         summary["tracked_worktree_changes"] = sum(
             1 for item in git.get("status", {}).values() if item.get("code") != "??"
         )
@@ -633,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"schema": OUTPUT_SCHEMA, "error": str(exc)}, indent=2))
         return 1
     if args.format == "markdown":
-        sys.stdout.write(render_markdown(result))
+        write_markdown(render_markdown(result))
     else:
         json.dump(result, sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")
