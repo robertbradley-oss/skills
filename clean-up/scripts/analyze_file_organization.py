@@ -14,7 +14,8 @@ from typing import Any
 
 from discover_repository import markdown_cell
 from inspect_repository import (
-    decode_path, is_reserved_path, repository_reference_evidence, run_git,
+    decode_path, is_reserved_path, probe_worktree, repository_reference_evidence, run_git,
+    write_markdown,
 )
 
 
@@ -61,16 +62,9 @@ def git_values(root: Path, arguments: list[str]) -> tuple[list[str], str | None]
 
 
 def scope(root: Path) -> tuple[str, dict[str, set[str]], list[dict[str, str]]]:
-    probe = run_git(root, ["rev-parse", "--show-toplevel"])
-    if probe.returncode != 0:
-        return "folder", {}, []
-    try:
-        reported = Path(decode_path(probe.stdout).strip()).resolve(strict=True)
-    except OSError:
-        return "folder", {}, []
-    if os.path.normcase(str(root)) != os.path.normcase(str(reported)):
-        return "folder", {}, []
-    warnings: list[dict[str, str]] = []
+    scope_type, warnings = probe_worktree(root)
+    if scope_type != "git-repository":
+        return scope_type, {}, warnings
     commands = {
         "tracked": ["ls-files", "-z"],
         "changed": ["diff", "--name-only", "-z", "HEAD", "--"],
@@ -83,6 +77,8 @@ def scope(root: Path) -> tuple[str, dict[str, set[str]], list[dict[str, str]]]:
         states[name] = {normalized_git_path(value) for value in values}
         if error:
             warnings.append({"code": f"organization-{name}-failed", "message": error})
+    if warnings:
+        return "git-unavailable", {}, warnings
     return "git-repository", states, warnings
 
 
@@ -116,6 +112,8 @@ def role_for(name: str) -> str | None:
 
 
 def file_state(relative: str, scope_type: str, states: dict[str, set[str]]) -> str:
+    if scope_type == "git-unavailable":
+        return "unknown"
     if scope_type != "git-repository":
         return "not-applicable"
     if relative in states.get("tracked", set()):
@@ -346,6 +344,9 @@ def render_markdown(result: dict[str, Any]) -> str:
         )
     if not result["findings"]:
         lines.append("| - | - | - | - | No evidence-backed file-organization opportunities found. |")
+    if result["warnings"]:
+        lines.extend(["", "Warnings:"])
+        lines.extend(f"- {markdown_cell(item['message'])}" for item in result["warnings"])
     if result["coverage_gaps"]:
         lines.extend(["", "Coverage gaps:"])
         lines.extend(
@@ -377,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"schema": OUTPUT_SCHEMA, "error": str(exc)}, indent=2))
         return 1
     if args.format == "markdown":
-        sys.stdout.write(render_markdown(result))
+        write_markdown(render_markdown(result))
     else:
         json.dump(result, sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")

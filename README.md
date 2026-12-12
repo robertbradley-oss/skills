@@ -1,270 +1,173 @@
 # RobertOS Skills and Agents
 
-Reusable Codex skills and GitHub Copilot agents maintained by RobertOS.
-Each top-level skill directory is independently installable and contains its
-own tests when applicable. Copilot agent profiles and their supporting tools
-live under `.github/`, alongside repository-wide automation.
+Choose a workflow for Codex or a review role for GitHub Copilot. Each Codex
+skill installs independently. Each Copilot profile runs in a repository
+where you make it available.
 
-## GitHub Copilot agents
+[Install a skill](#install-a-skill) · [Browse skills](#active-skills) · [Use a Copilot agent](#github-copilot-agents) · [Run the checks](#repository-validation)
 
-| Agent | Job | Example request |
-| --- | --- | --- |
-| [Bug Reproducer](.github/agents/bug-reproducer.agent.md) | Demonstrate a reported bug with an executed regression test, or explain why reproduction is blocked. | `Reproduce issue 123 with a regression test. Do not fix production code.` |
-| [Docs Verifier](.github/agents/docs-verifier.agent.md) | Check documented setup and examples in a fresh environment, then correct supported documentation errors. | `Verify the README quick start in a fresh environment and fix documentation errors.` |
-| [Skill Auditor](.github/agents/skill-auditor.agent.md) | Check definitions for structural defects, broken local references, and conflicting instructions. | `Audit these skill definitions. Separate structural errors from instruction concerns.` |
-| [Release Evidence](.github/agents/release-evidence.agent.md) | Connect release changes to exact commits, CI, deployment, and live verification evidence. | `Report what shipped between these two SHAs to staging and identify verification gaps.` |
+## Install a skill
 
-### Use an agent
+Pick a package below and ask Codex to install it. For example, to check whether
+a change took effect, paste this request into Codex.
 
-1. Open [GitHub Agents](https://github.com/copilot/agents) and select
-   `robertbradley-oss/skills` as the repository.
-2. Select a custom agent and submit a task, such as one of the examples above.
-   Availability depends on your Copilot account and repository configuration.
-3. To use an agent on your own code, copy its `.agent.md` file into your target
-   repository's `.github/agents/` directory and commit it to the default branch.
-   Profiles here do not automatically apply to other repositories.
+```text
+Use $skill-installer to install verify-outcome from https://github.com/robertbradley-oss/skills
+```
 
-In Copilot CLI, use `/agent` to choose an available profile. Skill Auditor's
-optional Python checker can be copied with the supporting directory; see the
-setup guide for its dependency and command.
+For a different skill, replace `verify-outcome` with the package name shown
+after `$` in its example. Codex can pick an installed skill from an ordinary
+request. Name it explicitly when you want to be sure which instructions it uses.
 
-See [setup, examples, and validation](.github/agent-support/README.md) to use them
-here or copy them into another repository. These are Copilot agent profiles;
-the Codex skill packages below remain independently installable.
+```text
+Use $verify-outcome to check whether the 7 AM digest ran on schedule. Leave the job alone.
+```
 
-Structural validation and helper tests run in CI. Hosted Copilot behavior
-evaluations have not been run; [evaluation cases](.github/agent-support/EVALUATION.md)
-define the evidence needed to assess each agent.
+Codex normally detects new skills automatically. If one is missing, restart
+Codex and check the skill list. See [OpenAI's skills guide](https://developers.openai.com/codex/skills/).
 
 ## Active skills
 
-| Skill | Purpose | Package |
+### Project work and releases
+
+| Skill | Use it when you want to | Example request |
 | --- | --- | --- |
-| Clean Handoff | Preserve evidence, decisions, and next actions for reliable context transfer between tasks. | [`clean-handoff/`](clean-handoff/) |
-| GamePlan | Keep a project plan current and track which work is approved. | [`gameplan/`](gameplan/) |
-| Clean Up | Finish implementation tasks with scoped simplification, organization, cleanup, and validation, or audit workspace cleanup candidates. | [`clean-up/`](clean-up/) |
-| Simplify | Explain technical reports in everyday language without changing their conclusions. | [`simplify-report/`](simplify-report/) |
-| Knowledge Interview | Turn practical expertise into usable guides, procedures, or onboarding material through a focused interview. | [`knowledge-interview/`](knowledge-interview/) |
-| Proposal Reviewer | Test consequential proposal claims against evidence and identify questions that could change the decision. | [`proposal-reviewer/`](proposal-reviewer/) |
-| Meeting Brief | Prepare focused meeting briefs and capture supported decisions and actions from meeting notes. | [`meeting-brief/`](meeting-brief/) |
-| Decision Coach | Clarify priorities, compare alternatives, and identify evidence that would change a choice. | [`decision-coach/`](decision-coach/) |
-| Reconcile Reports | Explain conflicting report totals by aligning definitions and quantifying adjustments and unresolved gaps. | [`reconcile-reports/`](reconcile-reports/) |
-| Practice Coach | Build understanding through adaptive exercises, feedback, and transfer checks. | [`practice-coach/`](practice-coach/) |
-| Feedback to Findings | Synthesize existing feedback into traceable themes while preserving contradictions and sampling limits. | [`feedback-to-findings/`](feedback-to-findings/) |
-| Check My Analysis | Review calculations, comparisons, and the evidence supporting analytical conclusions. | [`check-my-analysis/`](check-my-analysis/) |
-| Measure Success | Define practical measures, baselines, justified targets, and guardrails for an initiative. | [`measure-success/`](measure-success/) |
-| Research Brief | Create a self-contained research assignment with evidence standards and completion criteria. | [`research-brief/`](research-brief/) |
-| UI Stress Test | Reproduce layout failures using content extremes, narrow containers, and relevant environment variations. | [`ui-stress-test/`](ui-stress-test/) |
-| Form Flow Fixer | Diagnose and repair validation, submission, input preservation, and recovery behavior. | [`form-flow-fixer/`](form-flow-fixer/) |
-| UI State Completeness | Find missing states and transition failures, including relevant async and lifecycle cases. | [`ui-state-completeness/`](ui-state-completeness/) |
-| Design System Fit | Implement UI using evidence from the product's existing components and visual conventions. | [`design-system-fit/`](design-system-fit/) |
-| Motion Resilience | Test animated interactions under interruption, reversal, repeated input, and reduced motion. | [`motion-resilience/`](motion-resilience/) |
+| [GamePlan](gameplan/) | Recall an agreement, check progress or update `GAMEPLAN.md`. | `Use $gameplan to compare this proposal with our agreed scope. Leave the plan unchanged.` |
+| [Next Best Move](next-best-move/) | Choose one priority using the latest project evidence. | `Use $next-best-move to recommend one action and tell me how to verify it.` |
+| [Clean Up](clean-up/) | Finish an implementation or audit workspace clutter. | `Use $clean-up to review leftover files without moving or deleting anything.` |
+| [Simplify](simplify-report/) | Understand an existing report or log. | `Use $simplify-report to explain why CI failed even though the unit tests passed.` |
+| [Verify Outcome](verify-outcome/) | Check what actually changed at the destination. | `Use $verify-outcome to see which build is running in production and whether export works.` |
+| [Ship and Verify](ship-and-verify/) | Carry out approved release steps and confirm each result. | `Use $ship-and-verify to commit and push only the export fix. Nothing should go live.` |
+| [Clean Handoff](clean-handoff/) | Preserve decisions, evidence and the next authorized step across tasks. | `Use $clean-handoff to write a brief for a new chat. Keep the work on hold.` |
 
-Install any package with Codex's `$skill-installer` using this repository and
-the package path from the table above. For example:
+**Which one should I use?** If you already have a deployment log, Simplify
+can explain it. To find out what users see now, use Verify Outcome. To ship a
+build, use Ship and Verify and specify the destination. A push that would
+automatically deploy beyond your request should stop before it changes the remote.
 
-```text
-Use $skill-installer to install knowledge-interview from
-https://github.com/robertbradley-oss/skills.
-```
+### Interviews, reviews, and decisions
 
-Start a new Codex task after installation so the skill catalog refreshes.
+| Skill | Use it when you want to | Example request |
+| --- | --- | --- |
+| [Knowledge Interview](knowledge-interview/) | Capture the steps and exceptions an expert relies on. | `Use $knowledge-interview to interview me and write a guide for a new teammate.` |
+| [Proposal Reviewer](proposal-reviewer/) | Check the claims that matter to a decision. | `Use $proposal-reviewer to find the assumptions we need to verify before signing.` |
+| [Meeting Brief](meeting-brief/) | Prepare a meeting or extract decisions and owners from notes. | `Use $meeting-brief to separate commitments from suggestions in these notes.` |
+| [Decision Coach](decision-coach/) | Compare options against your priorities. | `Use $decision-coach to help me weigh a cheaper plan against better support.` |
+| [Reconcile Reports](reconcile-reports/) | Trace a disagreement between totals. | `Use $reconcile-reports to explain the gap between these spreadsheets and quantify what remains unresolved.` |
 
-## Interviews, reviews, and decisions
+### Learning, evidence, and measurement
 
-The five skills below work from conversation, supplied files, or relevant
-available sources without requiring a particular app or connector.
+| Skill | Use it when you want to | Example request |
+| --- | --- | --- |
+| [Practice Coach](practice-coach/) | Learn through exercises and feedback. | `Use $practice-coach to quiz me on percentages and adapt to my mistakes.` |
+| [Feedback to Findings](feedback-to-findings/) | Find themes without losing exceptions or double-counting responses. | `Use $feedback-to-findings to summarize the strongest patterns in these reviews.` |
+| [Check My Analysis](check-my-analysis/) | Check calculations and the evidence for a conclusion. | `Use $check-my-analysis to see whether these numbers support our conclusion.` |
+| [Measure Success](measure-success/) | Define a baseline, target and guardrails. | `Use $measure-success to define how we should evaluate onboarding.` |
+| [Research Brief](research-brief/) | Write a research assignment with clear evidence requirements. | `Use $research-brief to plan a fair comparison of these options. Hold off on the research.` |
 
-| Skill | Example request |
-| --- | --- |
-| Knowledge Interview | `Use $knowledge-interview to interview me about this process and write a guide a new teammate can follow.` |
-| Proposal Reviewer | `Use $proposal-reviewer to assess this vendor proposal and identify the evidence we need before deciding.` |
-| Meeting Brief | `Use $meeting-brief to prepare for this meeting using these notes and the decisions we need to make.` |
-| Decision Coach | `Use $decision-coach to help me compare these options against my priorities.` |
-| Reconcile Reports | `Use $reconcile-reports to explain why these spreadsheets show different totals and quantify any remaining gap.` |
+### UI implementation and robustness
 
-Knowledge Interview elicits examples and exceptions instead of assuming the
-reader has the expert's background. Proposal Reviewer separates claims from
-proof. Meeting Brief distinguishes suggestions from confirmed commitments.
-Decision Coach elicits priorities before suggesting answers when those
-priorities affect the choice. Reconcile Reports preserves source data and
-shows how much of the difference is explained.
+| Skill | Use it when you want to | Example request |
+| --- | --- | --- |
+| [UI Stress Test](ui-stress-test/) | Reproduce layout problems with extreme content and narrow widths. | `Use $ui-stress-test to find clipping in this dialog with long labels.` |
+| [Form Flow Fixer](form-flow-fixer/) | Repair validation, submission and recovery problems. | `Use $form-flow-fixer to preserve input after a failed submission and test keyboard retry.` |
+| [UI State Completeness](ui-state-completeness/) | Check loading, empty, error and out-of-order states. | `Use $ui-state-completeness to check what happens when an older search finishes last.` |
+| [Design System Fit](design-system-fit/) | Apply the product's existing components and visual conventions. | `Use $design-system-fit to build this screen with our existing controls.` |
+| [Motion Resilience](motion-resilience/) | Check interrupted animations and reduced motion. | `Use $motion-resilience to test this drawer when it closes and reopens rapidly.` |
 
-## Learning, evidence, and measurement
-
-These skills work from supplied context and use relevant tools or sources when
-needed. They do not require a particular analytics platform or a learning workspace.
-
-| Skill | Example request |
-| --- | --- |
-| Practice Coach | `Use $practice-coach to help me practice percentages and adapt the exercises to my answers.` |
-| Feedback to Findings | `Use $feedback-to-findings to identify supported themes and conflicting experiences in these customer reviews.` |
-| Check My Analysis | `Use $check-my-analysis to check whether this report's calculations and conclusions hold up.` |
-| Measure Success | `Use $measure-success to define how we should evaluate this onboarding initiative.` |
-| Research Brief | `Use $research-brief to write an assignment for comparing these options using consistent evidence.` |
-
-Practice Coach checks demonstrated understanding rather than treating exposure
-as learning. Feedback to Findings distinguishes repeated comments from independent
-respondents. Check My Analysis assesses whether conclusions follow from evidence,
-even when reported totals agree. Measure Success keeps targets grounded in a
-baseline or an explicit requirement. Research Brief defines the investigation
-without automatically starting it.
-
-## UI implementation and robustness
-
-These skills pair focused workflows with reusable content or event-sequence
-fixtures, or a design-system comparison guide. Map the fixtures to an isolated
-test environment and the project's existing browser tooling. Fixtures are test
-inputs, not proof that the application passed.
-
-| Skill | Example request |
-| --- | --- |
-| UI Stress Test | `Use $ui-stress-test to find and fix clipping in this dialog with long content and narrow widths.` |
-| Form Flow Fixer | `Use $form-flow-fixer to fix this form's error handling and verify retry and keyboard completion.` |
-| UI State Completeness | `Use $ui-state-completeness to check this search UI when responses arrive out of order.` |
-| Design System Fit | `Use $design-system-fit to add this settings screen using our existing UI conventions.` |
-| Motion Resilience | `Use $motion-resilience to test this drawer when it is rapidly opened, closed, and reopened.` |
-
-Reviews report findings; requested fixes include scoped implementation and
-reverification. Static inspection is kept distinct from browser evidence,
-simulated request tests from real integration tests, and untested behavior
-from passed checks.
+Use the UI packages' examples in an isolated environment with your project's
+browser tools. Record what you actually observed in the running interface.
+Keep simulated results separate from any checks against real integrations.
 
 ## Clean Handoff
 
-Clean Handoff preserves the context another task needs to continue accurately.
-It prepares a copyable brief, uses available task tools for requested delivery,
-and helps resume incoming work without repeating completed steps.
+A request for a brief produces copyable Markdown. It preserves the current
+goal, the user's decisions, unresolved questions, source links, revision-specific
+test results and the next authorized action. For research, retain the evidence
+standard and any missing sources.
 
-It carries:
+- To resume work here, ask `$clean-handoff` to reconcile the brief with the current workspace.
+- To deliver context, identify the destination task and say when work may begin.
+  A task may start as soon as it receives a message. If nothing may start and
+  the host has no draft option, keep the brief in the source chat.
+- To move a task with its Git state, check that the host supports migration
+  and verify which files transferred. A delivered brief alone leaves file
+  access and execution unconfirmed.
 
-- the goal, acceptance criteria, completed work, and remaining work;
-- explicit user decisions, separately from assistant suggestions and unresolved ideas;
-- decision-relevant source links, evidence, and validation results;
-- required files, repository state, missing materials, and access limitations;
-- the next authorized action and whether to start now or wait.
-
-Research handoffs retain the source brief's evidence standard. This includes
-independent pain evidence, competitor checks, payment evidence, and minimal
-customer effort when those criteria apply. Copying a source link does not imply
-that its claims were reverified.
-
-Example requests:
-
-- "Use $clean-handoff to prepare a copyable brief for this work."
-- "Bring the context from my task named Research review into this task."
-- "Use $clean-handoff to continue this in my existing task named Release review."
-- "Create a new Codex task with this context."
-- "Create a ChatGPT Work cloud task with this research brief."
-- "Prepare this handoff for later; wait until I say start."
-- "Use $clean-handoff to resume from this handoff in the current workspace."
-
-Reading another conversation, delivering to an existing task, and creating a new
-one depend on tools and access in the current environment. New tasks require an
-explicit request. If delivery is unavailable, the skill returns a portable brief
-and clearly reports that it has not been delivered.
-
-Deferred handoffs carry an instruction to acknowledge receipt and wait for the
-user to start. This is a recipient instruction, not an enforced scheduling
-feature; delivery can trigger an acknowledgment run. If no run or setup is
-allowed, the brief stays in the source unless a supported draft facility exists.
-
-Native task migration is conditional on platform support and is distinct from
-context delivery. Required files and local changes are accounted for separately;
-a summary does not establish that they transferred. Cross-device delivery remains
-unverified and is not a promised capability of this skill.
-
-Clean Handoff is maintained directly in this repository; its earlier external
-snapshot is historical rather than a required byte-for-byte source.
-
-Context retrieval from an accessible ChatGPT conversation into a Codex task was
-demonstrated during development. That result does not establish Work cloud mode,
-file migration, or successful delivery in the opposite direction. The skill
-reports prepared, pending, delivered, and acknowledged states separately.
-Package and metadata checks validate structure, not end-to-end transfer behavior.
+Reading a conversation, creating a cloud task, sending a message and receiving
+an acknowledgment each depend on the available tools and permissions.
 
 ## Clean Up
 
-Clean Up supports two workflows: finishing an implementation task and auditing
-a workspace. Task finishing carries out relevant authorized code edits and file
-moves, updates references, investigates leftovers, and validates the result.
-Broad audit questions remain read-only until exact removals are approved.
-
-### Task finishing
-
-The [task-finishing workflow](clean-up/TASK_FINISHING.md) reviews the requested
-outcome and affected files, completes unfinished integration, simplifies code
-where behavior is understood, and places files according to project conventions.
-It preserves unrelated work and does not expand into a repository-wide rewrite.
-Unused-code signals require context review before editing.
-
-Routine reversible edits within the authorized task proceed without repeated
-approval. Whole-file, directory, branch, and worktree removals retain the existing
-exact-target inspection, approval, stale-evidence, and recovery checks. The agent
-finishes independent edits and validation before requesting any remaining removal
-approval. A task-scoped review does not establish that the whole repository is clean.
-
-### Workspace audit
-
-It covers:
-
-- generated build output, temporary residue, caches, artifacts, and old local
-  releases;
-- exact duplicate files and loose root files that belong in an established
-  project directory;
-- stale local branches and linked worktrees;
-- tracked dead-code signals in C#, PowerShell, JavaScript/JSX, and TypeScript/TSX,
-  including modified files;
-- ordinary folders as well as Git repositories and multi-worktree workspaces.
-
-### Decision workflow
-
-| Stage | What it does | Mutates anything? |
-| --- | --- | --- |
-| Task finishing | Completes scoped implementation, simplifies code, organizes affected files, and validates behavior. | Authorized edits and moves; removals use Inspect and Apply |
-| Triage | Runs the broad audit, investigates promising leads, and decides remove, move, keep, or preserve. | No |
-| Discover | Produces the raw lead inventory when explicitly requested or when diagnosing Triage. | No |
-| Inspect | Freezes exact path or Git targets and binds candidates to their current state. | No |
-| Apply | Re-inspects approved candidates, quarantines recoverable data, validates the result, and rejects stale evidence. | Yes, with explicit approval |
-
-Uncertain evidence defaults to keeping the item. Discovery, dead-code, and
-organization IDs never authorize deletion. Cleanup and Git candidates require
-their exact current IDs and separate approval, so a broad scan cannot silently
-remove or reorganize a workspace.
-
-The [audit and removal operations](clean-up/OPERATIONS.md) document the scripts
-and evidence requirements. Duplicate findings remain report-only; audit code and
-organization findings require the editing workflow to implement justified changes.
-
-### Quick start
-
-Install `clean-up`, restart Codex so the skill catalog refreshes, then use:
+[Task finishing](clean-up/TASK_FINISHING.md) covers scoped edits, organization,
+reference updates and validation. For example, ask Codex to finish the feature
+you started and leave unrelated work intact.
 
 ```text
-Use $clean-up to finish this implementation task: complete remaining work,
-simplify the affected code, organize files and update references, inspect
-leftovers, and run relevant validation. Keep unrelated work intact.
+Use $clean-up to finish this implementation, update affected references,
+inspect leftovers and run the relevant checks.
 ```
 
-For a read-only workspace audit:
+A [workspace audit](clean-up/OPERATIONS.md) starts read-only. It reviews generated
+files, temporary output, old releases, duplicates, file organization, Git branches,
+worktrees and potentially unused code. An incomplete Git check leaves dependent
+decisions unresolved. An ordinary folder can still receive a filesystem review.
 
-```text
-Use $clean-up to audit this workspace and automatically decide what should be
-removed, moved, kept, or preserved across files, organization, Git hygiene,
-and tracked code. Do not ask me to make technical retention decisions; ask
-only for exact mutation approval.
-```
+| Stage | What happens |
+| --- | --- |
+| Triage | Reviews evidence and identifies what to keep or investigate. |
+| Discover | Lists raw leads when requested. |
+| Inspect | Checks exact paths or Git targets and records their current state. |
+| Apply | Rechecks approved targets, rejects changed evidence and preserves recovery options. |
 
-The default Triage report leads with a plain verdict such as `clean`,
-`cleanup-recommended`, `organization-recommended`, or `incomplete`, followed
-by the exact action and evidence that matter.
+A suggested removal still needs approval for the specific target. Path and Git
+approvals are separate. Duplicate findings, possible dead code and suggested
+moves require a separate review before editing.
+
+## GitHub Copilot agents
+
+| Agent | What to ask |
+| --- | --- |
+| [Bug Reproducer](.github/agents/bug-reproducer.agent.md) | Reproduce issue 123 with a failing regression test and report the exact command. |
+| [Docs Verifier](.github/agents/docs-verifier.agent.md) | Run the README quick start in a fresh environment, correct inaccuracies and retest. |
+| [Skill Auditor](.github/agents/skill-auditor.agent.md) | Check these skill definitions for broken references and conflicting instructions. |
+| [Release Evidence](.github/agents/release-evidence.agent.md) | Trace a change from its commit through CI, deployment and live verification. |
+
+Open [GitHub Agents](https://github.com/copilot/agents), choose
+`robertbradley-oss/skills` and select a profile. Availability depends on your
+Copilot account and repository settings. In Copilot CLI, use `/agent`.
+
+To use a profile elsewhere, copy the desired `.agent.md` file to
+`.github/agents/` in that repository and commit it to the default branch.
+See the [setup guide](.github/agent-support/README.md) for the optional
+Python checker and [evaluation cases](.github/agent-support/EVALUATION.md)
+for testing agent behavior.
 
 ## Repository validation
 
-The shared validation workflow under [`.github/workflows/`](.github/workflows/)
-checks all nineteen skill packages on Windows, macOS, and Linux, runs Clean
-Handoff package and metadata tests,
-compiles the Clean Up helpers, and runs the package-local Clean Up and
-Simplify test suites. It also validates all four Copilot agent profiles and runs
-the definition auditor's tests. These automated checks do not establish agent
-reasoning quality or successful execution in a hosted Copilot session.
+For a quick local check, run these commands from the repository root in a
+Python 3.12 or newer virtual environment.
+
+```sh
+python -m pip install PyYAML==6.0.3
+python .github/scripts/validate_skills.py
+python .github/agent-support/audit_definitions.py .
+```
+
+The first script compares the catalog with the top-level packages and checks
+metadata, default prompts and sample data. The second checks skill and agent
+definitions, including local links. The [validation workflow](.github/workflows/validate.yml)
+also runs the Python and Node.js test suites on Linux, macOS and Windows.
+Use Node.js 24 and Git for the full set of checks.
+
+When adding a skill, put `SKILL.md` and `agents/openai.yaml` in its top-level
+folder. Link that folder once in the first column of a catalog table and include
+an example with the exact `$skill-name`. The validator discovers the package
+automatically.
+
+To evaluate behavior, use the examples in a package's `tests/cases.json` where
+available. Run the request in a fresh chat with an isolated project, then
+repeat with the skill named. Keep expected results out of the prompt. Compare
+the answer, tool calls and file changes with the criteria. Use simulated
+destinations for releases and handoffs. The automated checks cover package
+structure and code. Live model behavior requires separate evidence.

@@ -25,8 +25,8 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def git_failure(root: Path, arguments: list[str]) -> str | None:
-    completed = run_git(root, arguments)
+def git_failure(root: Path, arguments: list[str], *, read_only: bool = False) -> str | None:
+    completed = run_git(root, arguments, read_only=read_only)
     if completed.returncode == 0:
         return None
     return decode_path(completed.stderr).strip() or f"git {' '.join(arguments)} failed"
@@ -39,7 +39,7 @@ def validate_repository(root: Path) -> list[str]:
         ["worktree", "list", "--porcelain"],
         ["fsck", "--connectivity-only", "--no-dangling"],
     ):
-        error = git_failure(root, arguments)
+        error = git_failure(root, arguments, read_only=True)
         if error:
             errors.append(error)
     return errors

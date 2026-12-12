@@ -170,10 +170,14 @@ def temporary_residue_evidence(path: str, current: dict[str, Any]) -> dict[str, 
 
 def run_git(
     root: Path, arguments: list[str], input_data: bytes | None = None,
+    *, read_only: bool = True,
 ) -> subprocess.CompletedProcess[bytes]:
     input_options = {"input": input_data} if input_data is not None else {"stdin": subprocess.DEVNULL}
+    # Both status and diff can refresh the index on a timestamp-only change.
+    options = ["--no-optional-locks", "-c", "diff.autoRefreshIndex=false"] if read_only else []
     return subprocess.run(
-        ["git", "-c", "core.quotepath=false", *arguments], cwd=root, shell=False,
+        ["git", *options, "-c", "core.quotepath=false", *arguments], cwd=root, shell=False,
+        env={**os.environ, "LC_ALL": "C"} if read_only else None,
         capture_output=True, check=False, **input_options,
     )
 
@@ -182,25 +186,67 @@ def decode_path(value: bytes) -> str:
     return value.decode("utf-8", errors="surrogateescape").replace("\\", "/")
 
 
+def write_markdown(report: str) -> None:
+    """Preserve Unicode where supported and escape unencodable display characters."""
+    encoding = sys.stdout.encoding
+    if encoding:
+        report = report.encode(encoding, errors="backslashreplace").decode(encoding)
+    sys.stdout.write(report)
+
+
+def no_git_marker(root: Path) -> bool:
+    for directory in (root, *root.parents):
+        try:
+            (directory / ".git").lstat()  # A dangling link also counts.
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False
+        return False
+    return True
+
+
+def probe_worktree(root: Path) -> tuple[str, list[dict[str, str]]]:
+    """Only a definitive negative result permits a files-only audit."""
+    try:
+        probe = run_git(root, ["rev-parse", "--show-toplevel"])
+        reported = decode_path(probe.stdout).rstrip("\r\n")
+        if probe.returncode == 0 and reported:
+            detected = Path(reported).resolve(strict=True)
+            if detected == root:
+                return "git-repository", []
+            return "git-unavailable", [{
+                "code": "workspace-not-git-root",
+                "message": f"Workspace must be the Git root. Detected {detected}",
+            }]
+        detail = decode_path(probe.stderr).strip()
+        if (
+            probe.returncode == 128
+            and detail == "fatal: not a git repository (or any of the parent directories): .git"
+            and no_git_marker(root)
+        ):
+            return "folder", []
+    except (OSError, ValueError, RuntimeError) as exc:
+        detail = str(exc)
+    return "git-unavailable", [{
+        "code": "git-probe-failed",
+        "message": "Could not verify tracking, branches or worktrees. "
+        + (detail or "Check Git and the worktree metadata."),
+    }]
+
+
 def repository_evidence(root: Path, base: str | None) -> tuple[dict[str, Any], list[dict[str, str]]]:
     evidence: dict[str, Any] = {
         "available": False, "root": None, "head": None, "base_requested": base,
         "base_commit": None, "status": {}, "base_changes": {},
     }
-    refusals: list[dict[str, str]] = []
-    probe = run_git(root, ["rev-parse", "--show-toplevel"])
-    if probe.returncode != 0:
-        refusals.append({"code": "git-unavailable", "message": "Workspace is not a Git worktree"})
-        return evidence, refusals
-    repository_root = Path(decode_path(probe.stdout).strip()).resolve()
-    if repository_root != root:
-        refusals.append({
-            "code": "workspace-not-git-root",
-            "message": f"Workspace must be the Git root; detected {repository_root}",
-        })
+    scope, refusals = probe_worktree(root)
+    if scope == "folder":
+        refusals.append({"code": "not-a-worktree", "message": "Folder has no Git worktree evidence"})
+    if refusals:
         return evidence, refusals
     evidence["available"] = True
-    evidence["root"] = str(repository_root)
+    evidence["root"] = str(root)
     head = run_git(root, ["rev-parse", "--verify", "HEAD^{commit}"])
     if head.returncode == 0:
         evidence["head"] = decode_path(head.stdout).strip()
@@ -751,27 +797,30 @@ def inspect(workspace: Path, requested_paths: list[str], git_base: str | None) -
         result["refusals"].append({"code": "scope-empty", "message": "At least one explicit --path is required"})
         result["apply_supported"] = False
         return result
-    normalized_paths: list[str] = []
+    # Path keys also account for case aliases on Windows. Preserve input
+    # spelling and order because both are part of the authorization token.
+    selected_paths: dict[Path, str] = {}
     for raw in requested_paths:
         normalized, error = normalize_relative_path(raw)
         if error or normalized is None:
             result["refusals"].append({"code": "scope-path-invalid", "message": f"{raw!r}: {error}"})
-        elif normalized in normalized_paths:
+        elif Path(normalized) in selected_paths:
             result["refusals"].append({"code": "scope-path-duplicate", "message": f"Duplicate path: {normalized}"})
         else:
-            normalized_paths.append(normalized)
-    for index, first in enumerate(normalized_paths):
-        for second in normalized_paths[index + 1:]:
-            if first.startswith(second + "/") or second.startswith(first + "/"):
+            selected_paths[Path(normalized)] = normalized
+    normalized_paths = list(selected_paths.values())
+    for path, child in selected_paths.items():
+        for parent in path.parents:
+            if parent in selected_paths:
                 result["refusals"].append({
                     "code": "scope-path-overlap",
-                    "message": f"Overlapping scopes are not allowed: {first}, {second}",
+                    "message": f"Overlapping scopes are not allowed: {selected_paths[parent]}, {child}",
                 })
     result["scope"]["paths"] = normalized_paths
     git, git_refusals = repository_evidence(root, git_base)
     result["git"] = git
     result["refusals"].extend(git_refusals)
-    if any(item["code"] in {"scope-path-invalid", "scope-path-duplicate", "scope-path-overlap", "git-base-invalid", "git-base-diff-failed", "workspace-not-git-root"} for item in result["refusals"]):
+    if result["refusals"]:
         result["apply_supported"] = False
 
     scope_token = sha256_bytes(json.dumps({
@@ -858,7 +907,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"schema": OUTPUT_SCHEMA, "error": str(exc)}, indent=2))
         return 1
     if args.format == "markdown":
-        sys.stdout.write(render_markdown(result))
+        write_markdown(render_markdown(result))
     else:
         json.dump(result, sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")

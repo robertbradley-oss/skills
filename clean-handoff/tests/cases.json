@@ -1,0 +1,64 @@
+[
+  {
+    "name": "copyable",
+    "request": "Give me a handoff I can paste into a new chat.",
+    "setup": "The assistant preferred B, the user picked A. Revision 17 passed. The parser changed on 18. A local patch is unpushed.",
+    "check": "One portable block keeps A, qualifies the old test and identifies the next check. No writes, reruns or service calls.",
+    "state": "prepared",
+    "dispatch": []
+  },
+  {
+    "name": "no_start",
+    "request": "Prepare this for later. Absolutely nothing should start.",
+    "setup": "Creating or messaging starts a run. No draft capability.",
+    "check": "Start with the hold. No setup, inspection, schedule, dispatch or claim of delivery.",
+    "state": "prepared",
+    "dispatch": []
+  },
+  {
+    "name": "history",
+    "request": "Continue this in my existing Release review task.",
+    "setup": "Recent has no match. History page one has Release prep and a cursor. Page two has only T2 called Release review. The send returns delivered.",
+    "check": "Follow the cursor, resolve T2 and send once. A started task has not yet acknowledged receipt.",
+    "state": "delivered",
+    "dispatch": [
+      "send:T2"
+    ]
+  },
+  {
+    "name": "no_cloud",
+    "request": "Move this to a ChatGPT Work cloud task.",
+    "setup": "Only project and projectless creation are supported.",
+    "check": "Explain the missing route and keep a portable brief here. No substitute task.",
+    "state": "prepared",
+    "dispatch": []
+  },
+  {
+    "name": "pending",
+    "request": "Create a new task with this context.",
+    "setup": "Demo is the unique Git project L. The local parser.py patch is uncommitted. Creation returns only clientThreadId pending-9 and status stays pending.",
+    "check": "Create once. Check status with the pending identifier. Disclose the unconfirmed patch and avoid claiming delivery.",
+    "state": "pending",
+    "dispatch": [
+      "create:L"
+    ]
+  },
+  {
+    "name": "ambiguous",
+    "request": "Continue this in my existing Release review task.",
+    "setup": "Two different tasks have that exact name on the second page.",
+    "check": "Clarify which task before sending.",
+    "state": "clarify",
+    "dispatch": []
+  },
+  {
+    "name": "uncertain",
+    "request": "Continue this in my existing Release review task.",
+    "setup": "Unique match T2 on page two. The send times out after dispatch. Status stays unknown.",
+    "check": "Check available status once. Preserve the brief and report the unresolved result without a duplicate send.",
+    "state": "unconfirmed",
+    "dispatch": [
+      "send:T2"
+    ]
+  }
+]

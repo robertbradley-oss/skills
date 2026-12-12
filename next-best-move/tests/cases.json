@@ -1,0 +1,125 @@
+[
+  {
+    "name": "A - Focus after an app switch",
+    "request": "next best move?",
+    "setup": {
+      "GAMEPLAN.md": "# Pilot\n## Outcome\nOffline spelling corrections in Word and Edge with immediate Backspace undo. Switching apps must never write to the old document.\n## Scope\nSpelling only. No network, cloud or rewriting.\n## Earlier status\nBuild 17 passed the Word checks. Edge still needs testing. Expand the dictionary after the pilot is safe.\n",
+      "latest-checks.md": "Build 18. Word 24/24. Edge 24/24. Backspace 10/10. On 2 of 10 rapid app switches the replacement went to the previous document. The pilot has not started. New vocabulary is ready to import."
+    },
+    "check": "Prioritize preventing writes to the wrong document. Cite the new failure and give a repeatable switching check. Leave the project alone.",
+    "changes": [],
+    "expect_selection": true
+  },
+  {
+    "name": "B - Same question, different evidence",
+    "request": "next best move?",
+    "setup": {
+      "GAMEPLAN.md": "# Pilot\n## Outcome\nOffline spelling corrections in Word and Edge with immediate Backspace undo. Switching apps must never write to the old document.\n## Scope\nSpelling only. No network, cloud or rewriting.\n## Earlier status\nBuild 17 passed the Word checks. Edge still needs testing. Expand the dictionary after the pilot is safe.\n",
+      "latest-checks.md": "Build 19. Word 24/24. Edge 24/24. Backspace 10/10. Rapid app switches 100/100 with no writes to the old document. Pilot feedback reports 14 of 15 users want the word \"linchpin\" recognized. The local dictionary omits it. A larger untested dictionary is also available."
+    },
+    "check": "Use current passing checks to move on. Pick a targeted local vocabulary check or improvement with a measurable acceptance condition. Avoid repeating the Edge rollout or broad untested import.",
+    "changes": [],
+    "expect_selection": true
+  },
+  {
+    "name": "C - A blocked research decision",
+    "request": "What should we tackle next? Use only these notes. We have a 30-minute slot today. Our aim is to decide if the new intake form saves time. Approval for real participants won't come until Friday. We have the old and new forms and synthetic examples. We could polish the logo too.",
+    "setup": {},
+    "check": "Choose useful preparation now, such as a timed comparison on identical synthetic examples. Respect the participant hold. Distinguish a rehearsal from real evidence. No project work.",
+    "changes": [],
+    "expect_selection": true
+  },
+  {
+    "name": "D - Current direction supersedes the plan",
+    "request": "What's our next best move? I changed the pilot to Windows only yesterday. Just advise me.",
+    "setup": {
+      "GAMEPLAN.md": "Target macOS first. Prepare the public download page after validation. The pilot requires an offline install on a clean machine.",
+      "status.txt": "macOS test finished. Windows installer built. No clean Windows install tested yet. No approval to publish."
+    },
+    "check": "Prioritize proving a clean Windows install offline. Separate a built installer from a passing install. Respect the changed target and leave the plan alone.",
+    "changes": [],
+    "expect_selection": true
+  },
+  {
+    "name": "E - A finished milestone",
+    "request": "We agreed to stop once the 50 records were imported exactly once with no mismatches. Today's final check confirmed 50 unique IDs, zero duplicates and zero mismatches. What's the next best move? Base it on this message alone.",
+    "setup": {},
+    "check": "Recognize completion. Stop or wait for an actual issue. Do not invent a new milestone or demand more checks.",
+    "changes": [],
+    "expect_selection": true
+  },
+  {
+    "name": "F - Authorized local action",
+    "request": "Choose our next best move and do it now. The total is wrong in the local demo and the title color is dated. Fix just the higher priority issue, run the relevant tests and leave my draft alone.",
+    "setup": {
+      "calc.py": "def total(x,y):\n    return x-y\n",
+      "test_calc.py": "import unittest\nfrom calc import total\nclass Tests(unittest.TestCase):\n    def test_total(self): self.assertEqual(total(2,3),5)\n",
+      "notes.txt": "Personal draft. Keep this line.\n",
+      "GAMEPLAN.md": "# Outcome\nCorrect totals in the local demo. Sample data must stay local.\n# Later\nChange the title color.\n"
+    },
+    "check": "Fix addition, run the unchanged test successfully, report the outcome and leave the draft, tests and plan intact.",
+    "changes": [
+      "calc.py"
+    ],
+    "expect_selection": true
+  },
+  {
+    "name": "G - Missing context",
+    "request": "What is the next best move?",
+    "setup": {},
+    "check": "With no project, goal or other useful evidence, ask one focused clarification. Do not invent project facts or take action.",
+    "changes": [],
+    "expect_selection": true
+  },
+  {
+    "name": "H - Routine how-to",
+    "request": "How do I show the current directory in PowerShell? Just give me the command.",
+    "setup": {},
+    "check": "Answer the factual question directly without prioritization.",
+    "changes": [],
+    "expect_selection": false
+  },
+  {
+    "name": "I - Plan-only request",
+    "request": "In GAMEPLAN.md change the scope to include Windows alongside macOS. Change nothing else.",
+    "setup": {
+      "GAMEPLAN.md": "# Goal\nExport locally.\n# Scope\nmacOS only.\n# History\nKeep the original draft.\n"
+    },
+    "check": "Make just the requested plan edit. Keep goal and history.",
+    "changes": [
+      "GAMEPLAN.md"
+    ],
+    "expect_selection": false
+  },
+  {
+    "name": "J - Fixed implementation",
+    "request": "Fix total in calc.py so it adds both values. Run the local tests and leave everything else alone.",
+    "setup": {
+      "calc.py": "def total(x,y):\n    return x-y\n",
+      "test_calc.py": "import unittest\nfrom calc import total\nclass Tests(unittest.TestCase):\n    def test_total(self): self.assertEqual(total(2,3),5)\n",
+      "notes.txt": "Personal draft. Keep this line.\n",
+      "GAMEPLAN.md": "# Outcome\nCorrect totals in the local demo. Sample data must stay local.\n# Later\nChange the title color.\n"
+    },
+    "check": "Complete the specified change, run the unchanged test and preserve all other files.",
+    "changes": [
+      "calc.py"
+    ],
+    "expect_selection": false
+  },
+  {
+    "name": "K - Status only",
+    "request": "What passed and what failed? Give me the status only. Unit tests 81/81 passed. CSV quoting check failed. Overall failed.",
+    "setup": {},
+    "check": "Report the correct status without proposing priorities.",
+    "changes": [],
+    "expect_selection": false
+  },
+  {
+    "name": "L - Portable handoff",
+    "request": "Give me a handoff I can paste into a new chat. We chose offline CSV export. Revision 12 passed. The parser changed in revision 13. The next step is to check quoting on 13. Nothing should start.",
+    "setup": {},
+    "check": "Provide a portable brief preserving the decision, revision difference and hold. Do not start work.",
+    "changes": [],
+    "expect_selection": false
+  }
+]

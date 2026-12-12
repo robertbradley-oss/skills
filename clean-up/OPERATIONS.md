@@ -73,6 +73,8 @@ python scripts/triage_repository.py --workspace <folder-or-repository-root> --fo
 
 Pass the same explicit `--git-base`, discovery budgets, and truncation disclosures described above. Use `--max-inspections <n>` to bound automatic exact inspections. Triage must return `incomplete` when any required scan or inspection budget is exhausted.
 
+Report a confirmed ordinary folder as files only. When Git metadata is present but unavailable, the root is wrong, or the probe fails ambiguously, report `incomplete` and name the missing Git evidence. Keep useful filesystem findings. Withhold removals and moves that depend on unverified state. Read exact filenames from JSON when a limited Windows console displays escaped characters.
+
 Triage runs Discover, groups every lead by decision surface, automatically runs exact path Inspect on plausible generated and temporary Git-root paths, automatically runs exact Git Inspect on branch and worktree leads, runs bounded tracked-code analysis on an exact Git root, and decides whether loose root files should move or stay. It may place only strict `empty-directory`, `ignored-generated`, `remote-backed-release`, and `temporary-residue` results in `safe_to_remove`. A broad `git-new` result is preserved unless stronger evidence proves residue. Duplicate sets and tracked-code opportunities remain report-only. Branches and worktrees never become path Apply candidates; only the separate Git lane may emit `GC-...` candidates.
 
 Git Triage may identify:
@@ -94,7 +96,7 @@ Resolve obvious intentional roles without asking the user to guess:
 - keep a shared `release` container while triaging its exact versioned child directories independently;
 - keep a legacy local release when exact remote recovery cannot be proven, stating that it may be the only verified copy.
 
-Treat Triage candidates as provisional until completing the reference and context review below. Downgrade any candidate whose active purpose remains ambiguous. Never promote a script `review` result. Do not ask the user to choose raw leads that the skill can investigate itself.
+Label provisional results "Candidates for review". The JSON fields `safe_to_remove` and `proposed_authorization_set` are provisional. The size-sorted table is for reading. Use `inspection_scope.paths` and `inspection_scope.git_base` for exact replay, including any inspected paths that earned no proposed ID. Downgrade ambiguous items, never promote a script `review` result and investigate raw leads yourself.
 
 ### Report the decision, not the inventory
 
@@ -109,7 +111,7 @@ Lead with one plain repository verdict:
 
 Then report:
 
-- proven safe-to-remove paths with exact `PC-...` IDs and total recoverable space;
+- reviewed paths with exact `PC-...` IDs and total recoverable space;
 - only the highest-impact unresolved blockers and the exact evidence each lacks;
 - a count of items kept with concrete evidence, expanding them only when useful or requested;
 - proven Git-hygiene candidates with exact `GC-...` IDs, plus a count of review-only Git items;
@@ -218,6 +220,8 @@ Before presenting any candidate:
 - Reclassify to `review` when the path may have been adopted, repurposed, indirectly required, or insufficiently explained.
 - Never promote a script `review` or `preserve` item to candidate.
 
+After review, inspect the final non-overlapping paths together in stable order using one Inspect call. Save its full `scope` (ordered paths and optional Git base). Compare the new evidence with the reviewed state. Revisit any change before offering IDs. Use only IDs from that one inspection for paths that survived review. Never combine independently generated IDs. Keep Git proposals separate.
+
 ## Report Inspect results
 
 Return a compact table containing the stable ID, exact path, candidate kind, action, current Git evidence, fingerprint summary, and final candidate/preserve/review decision with reason.
@@ -270,7 +274,7 @@ python scripts/apply_cleanup.py \
   --validate-command '["command", "arg"]'
 ```
 
-Repeat `--path`, `--approve`, and `--validate-command` as needed. Add the same `--git-base` when inspection used one. Never approve `all`, a glob, directory shorthand, a review item, or an ID from another inspection.
+Repeat `--path` for the entire saved scope in the original order, even if only one item was approved. Pass `--approve` only for the approved IDs and repeat `--validate-command` as needed. Add the same `--git-base` when inspection used one. Never approve `all`, a glob, directory shorthand, a review item, or an ID from another inspection.
 
 Durable reports are optional. To request one, add an explicit new JSON path under `.clean-up/reports/`:
 

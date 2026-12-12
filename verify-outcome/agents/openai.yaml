@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Outcome"
+  short_description: "Check whether a specific change actually took effect"
+  default_prompt: "Use $verify-outcome to check whether the change actually took effect at the intended destination and tell me what remains unverified."

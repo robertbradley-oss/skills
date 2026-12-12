@@ -1,59 +1,33 @@
 ---
 name: gameplan
-description: Create, lock, recall, challenge, or update a durable workspace GAMEPLAN.md that records an agreed Outcome, Scope, and essential Guardrails. Use when the user invokes `$gameplan` or explicitly asks to create, lock, save, recall, revise, or challenge a game plan. Do not trigger for ordinary implementation, status, validation, or next-step requests merely because a GAMEPLAN.md exists.
+description: "Create, lock, recall, challenge or update a durable GAMEPLAN.md. Use when asked to review a proposal against the project plan, check progress against it or implement work from it."
 ---
 
 # GamePlan
 
-Use `GAMEPLAN.md` as lightweight shared memory for what the project is trying to accomplish and what belongs inside it. Do not turn it into an approval system, task tracker, execution prerequisite, or reporting framework.
+"Use the plan" means read it as context. Create or edit `GAMEPLAN.md` only when the user asks to create, lock, save or update the plan itself. A request to review a proposal or implement a feature can stand on its own.
 
-## Find the plan
+Use the path the user names, otherwise `GAMEPLAN.md` at the workspace root. Read the relevant sections. Read the whole plan when locking, materially revising or checking for contradictions. If a needed plan is missing, say so. Use available agreements for independent work and ask only for missing direction that affects the outcome.
 
-Use a path named by the user; otherwise use `GAMEPLAN.md` at the workspace root. For an explicit create or lock request, create it from `assets/GAMEPLAN.template.md` when it does not exist. For recall, update, or challenge, say plainly when no plan exists.
+## Answer the question asked
 
-Read the sections relevant to the request. Read the whole file only when locking, materially revising, or checking it for contradictions.
+- **Recall** what was agreed using the plan alone. Preserve decisions, qualifications and open questions. Save build and release checks for a request about current status.
+- **Check current status** against the smallest relevant set of current files, test results or release records. Distinguish the plan's claim, observed state and what remains unknown. A version in a build file alone cannot establish a release. Report discrepancies without editing the plan.
+- **Challenge** assumptions, contradictions, stale facts, missing boundaries and opportunity costs. Explain what would change the decision. Leave the file intact unless an update was also requested.
+- **Work from the plan** within the user's current request. For implementation, finish the work and run relevant checks. Leave the plan unchanged unless asked to record changes. Ordinary work needs no plan, approval of individual steps or automatic status update.
 
-## Keep the contract small
+The user's clear new direction supersedes an earlier decision. Follow it. Ask one focused question only if a material conflict or missing boundary remains unresolved.
 
-Maintain three core sections:
+## Record an agreement
 
-- **Outcome**: the observable result the project is trying to achieve.
-- **Scope**: the products, repositories, systems, workstreams, or capabilities covered, plus meaningful exclusions.
-- **Guardrails**: only constraints or protected decisions important enough to survive across tasks.
+For a new plan, use [the template](assets/GAMEPLAN.template.md) and replace its guidance with the agreement. A request to lock or save records the decision. Start implementation only when requested.
 
-Prefer semantic boundaries over file lists. Keep detailed specifications, test plans, task tracking, evidence, and cleanup procedures in their own artifacts when they are needed.
+Keep three core sections concise.
 
-Add Strategy, Current State, Decisions, Open Questions, or Next Move only when the user finds them useful. Omit empty sections. Preserve useful user-authored structure instead of normalizing every plan to a template.
+- **Outcome** describes the observable result.
+- **Scope** names the products, systems or capabilities included and meaningful exclusions.
+- **Guardrails** preserve only constraints and protected decisions that matter across tasks.
 
-## Lock
+Resolve minor omissions reasonably and label real uncertainties. Leave out empty optional sections, placeholders, invented commitments and operational logs. Keep specifications, task tracking and detailed test evidence in their own artifacts.
 
-When the user says to lock, save, or use a clearly stated plan:
-
-1. Extract the agreed Outcome, Scope, and essential Guardrails.
-2. Use reasonable judgment to resolve minor omissions; do not ask for redundant confirmation.
-3. Ask one concise question only when a genuine contradiction or missing boundary could change the product, repository, system, or outcome being committed.
-4. Create or patch the plan and briefly summarize what was locked.
-
-Locking records the agreement. It does not grant or revoke tool authority, require per-task approval, or make ordinary work wait for a GamePlan update.
-
-## Recall, challenge, and update
-
-- **Recall**: summarize the plan faithfully at the level the user requested.
-- **Challenge**: identify weak assumptions, contradictions, stale facts, missing boundaries, and opportunity costs. Recommend changes without editing unless the user also asks for an update.
-- **Update**: patch only what changed. Preserve unaffected wording and decision rationale that still matters. Remove stale operational detail when it no longer helps.
-
-Do not force a fixed response format, one-next-task rule, dated decision entry, evidence pointer, refresh timestamp, or status rewrite.
-
-## Working alongside a plan
-
-When the user explicitly asks to work from the plan, use Outcome, Scope, and Guardrails as context and proceed under the user's current request and normal safety rules.
-
-- Do not require a GamePlan for ordinary work.
-- Do not update the plan after every implementation task, test run, or failure.
-- Do not ask for approval for in-scope files, implementation choices, refactors, dependencies, sequencing, or local validation.
-- If the current request materially conflicts with the locked Outcome, Scope, or a hard Guardrail, surface the conflict and ask only for the decision needed to resolve it.
-- Treat the user's current explicit direction as authoritative. If it clearly changes the plan, follow it and update `GAMEPLAN.md` only when requested or when the user explicitly invokes GamePlan for that purpose.
-
-## Plan quality
-
-Keep the plan concise enough to scan quickly. State facts plainly, label unresolved assumptions, and avoid duplicating detailed specifications, logs, task histories, or cleanup provenance available elsewhere.
+For an existing plan, patch only the requested parts. Preserve the user's format, unrelated sections, history and rationale. Keep useful optional strategy, status, decisions, questions or next steps. Check the diff against the request and summarize what changed. Recording a plan confers no additional authority.

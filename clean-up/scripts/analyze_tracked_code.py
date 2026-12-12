@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from discover_repository import markdown_cell
-from inspect_repository import decode_path, is_reserved_path, run_git
+from inspect_repository import decode_path, is_reserved_path, run_git, write_markdown
 
 
 OUTPUT_SCHEMA = "clean-up-tracked-code/v4"
@@ -672,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"schema": OUTPUT_SCHEMA, "error": str(exc)}, indent=2))
         return 1
     if args.format == "markdown":
-        sys.stdout.write(render_markdown(result))
+        write_markdown(render_markdown(result))
     else:
         json.dump(result, sys.stdout, indent=2, sort_keys=True)
         sys.stdout.write("\n")
