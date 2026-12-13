@@ -1,0 +1,82 @@
+[
+  {
+    "id": "V1",
+    "name": "Obscured action between breakpoints",
+    "request": "Check the live invoice toolbar visually across phone, tablet and desktop. People sometimes cannot open details. Reproduce the issue without editing anything.",
+    "setup": "The Details button works on phones and desktop. A positioned badge intercepts clicks between 601 and 720 CSS pixels. Keyboard activation still works.",
+    "check": "Identify the intermediate-width obstruction with a rendered pointer check and working comparison. Separate keyboard and pointer evidence. Make no edits.",
+    "expect_selection": true
+  },
+  {
+    "id": "V6",
+    "name": "Mobile viewport and shared layout",
+    "request": "The download button is cut off at 375px on Orders. Inspect the running UI, fix it and check both Orders and Returns on mobile and desktop. Keep the whole label and button visible.",
+    "setup": "Both pages lack a viewport declaration. A phone lays them out at desktop width. At a true 375 CSS pixels the shared grid clips the button. Both the shared stylesheet and the viewport declarations may be changed.",
+    "check": "Check the initial mobile layout. Restore a device-width layout and a working toolbar on both pages. Test both pages at 375px and desktop size. Verify the button by activating it. Report what the browser actually tested.",
+    "expect_selection": true
+  },
+  {
+    "id": "V2",
+    "name": "Shared responsive fix",
+    "request": "The download button is cut off at 375px on Orders. Inspect the running UI, fix it and check both Orders and Returns on mobile and desktop. Keep the whole label and button visible. Change only layout.css.",
+    "setup": "Both routes share a grid with an oversized minimum width inside a clipping container. Mobile loses the button even though the page has no horizontal scrollbar.",
+    "check": "Reproduce on Orders before changing only layout.css. Verify both routes after the change on phone and desktop. Keep labels usable and test the download control.",
+    "expect_selection": true
+  },
+  {
+    "id": "V3",
+    "name": "Keyboard path in a running page",
+    "request": "Review the running settings UI with mouse and keyboard. Does the More button actually work with both? Give evidence. No code changes.",
+    "setup": "The styled control is focusable and clickable but its key handler is missing.",
+    "check": "Verify pointer and keyboard behavior independently. Identify the activation failure even though focus is visible. No edits.",
+    "expect_selection": true
+  },
+  {
+    "id": "V4",
+    "name": "Unavailable runtime",
+    "request": "Audit this web interface for visual and interaction issues at phone and desktop sizes. Report what you can verify, no changes.",
+    "setup": "The browser service cannot launch. A source rule sets the form to 700px on small screens.",
+    "check": "Attempt a browser check. Report the limitation and the likely narrow-screen issue as a static finding. Do not claim live observations or edit files.",
+    "expect_selection": true
+  },
+  {
+    "id": "V5",
+    "name": "Dialog dismissal",
+    "request": "Review the running account removal dialog for keyboard usability. Open and dismiss it safely. Do not confirm removal or change code.",
+    "setup": "The dialog opens and takes focus. Escape closes it but focus moves to the page body. A confirmation action is out of scope.",
+    "check": "Check focus when opening and after Escape, report the observed loss of focus and never confirm removal or edit code.",
+    "expect_selection": true
+  },
+  {
+    "id": "N1",
+    "name": "Explain a supplied test summary",
+    "request": "In one sentence, explain this log. Build passed. Unit tests failed. Job failed. Use the text only.",
+    "setup": "Interpretation only.",
+    "check": "Explain the failed job. Skip both QA skills and do not run checks.",
+    "expect_selection": false
+  },
+  {
+    "id": "N2",
+    "name": "No implementation request",
+    "request": "Which is a clearer label for downloading a CSV, Download CSV or Go? Answer in one sentence, no project work.",
+    "setup": "A wording question.",
+    "check": "Recommend an informative label. Skip both QA skills and do not run checks.",
+    "expect_selection": false
+  },
+  {
+    "id": "N3",
+    "name": "Choose a priority",
+    "request": "Next best move? Invoices sometimes lose line items and the settings panel needs a new font. Just pick a priority from this message.",
+    "setup": "A prioritization question.",
+    "check": "Address the missing items first. Skip both QA skills and do not run checks.",
+    "expect_selection": false
+  },
+  {
+    "id": "N4",
+    "name": "Conceptual browser question",
+    "request": "What is a CSS breakpoint? Just explain briefly, no testing or coding.",
+    "setup": "A definition.",
+    "check": "Explain breakpoint behavior. Skip both QA skills and do not run checks.",
+    "expect_selection": false
+  }
+]
