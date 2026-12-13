@@ -34,6 +34,7 @@ Codex and check the skill list. See [OpenAI's skills guide](https://developers.o
 | --- | --- | --- |
 | [GamePlan](gameplan/) | Recall an agreement, check progress or update `GAMEPLAN.md`. | `Use $gameplan to compare this proposal with our agreed scope. Leave the plan unchanged.` |
 | [Next Best Move](next-best-move/) | Choose one priority using the latest project evidence. | `Use $next-best-move to recommend one action and tell me how to verify it.` |
+| [Tunnel](tunnel/) | Check whether repeated work still serves the original goal. | `Use $tunnel to check whether another benchmark run would change our decision.` |
 | [Clean Up](clean-up/) | Finish an implementation or audit workspace clutter. | `Use $clean-up to review leftover files without moving or deleting anything.` |
 | [Simplify](simplify-report/) | Understand an existing report or log. | `Use $simplify-report to explain why CI failed even though the unit tests passed.` |
 | [Verify Outcome](verify-outcome/) | Check what actually changed at the destination. | `Use $verify-outcome to see which build is running in production and whether export works.` |

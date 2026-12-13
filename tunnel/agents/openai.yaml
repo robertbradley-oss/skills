@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tunnel"
+  short_description: "Check whether the current approach still earns its place"
+  default_prompt: "Use $tunnel to check what we may be overlooking and whether it changes our next move."
