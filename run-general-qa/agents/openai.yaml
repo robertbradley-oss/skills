@@ -1,0 +1,4 @@
+interface:
+  display_name: "Run General QA"
+  short_description: "Check project behavior, failures and coverage gaps"
+  default_prompt: "Use $run-general-qa to check this project, report what passed and what remains unverified, and fix and retest defects only if I requested repairs."

@@ -36,6 +36,7 @@ Codex and check the skill list. See [OpenAI's skills guide](https://developers.o
 | [Next Best Move](next-best-move/) | Choose one priority using the latest project evidence. | `Use $next-best-move to recommend one action and tell me how to verify it.` |
 | [Tunnel](tunnel/) | Check whether repeated work still serves the original goal. | `Use $tunnel to check whether another benchmark run would change our decision.` |
 | [Clean Up](clean-up/) | Finish an implementation or audit workspace clutter. | `Use $clean-up to review leftover files without moving or deleting anything.` |
+| [Run General QA](run-general-qa/) | Check whether a project works and identify gaps in test coverage. | `Use $run-general-qa to test this library and a sample consumer. Leave the files unchanged.` |
 | [Simplify](simplify-report/) | Understand an existing report or log. | `Use $simplify-report to explain why CI failed even though the unit tests passed.` |
 | [Verify Outcome](verify-outcome/) | Check what actually changed at the destination. | `Use $verify-outcome to see which build is running in production and whether export works.` |
 | [Ship and Verify](ship-and-verify/) | Carry out approved release steps and confirm each result. | `Use $ship-and-verify to commit and push only the export fix. Nothing should go live.` |
@@ -71,6 +72,7 @@ automatically deploy beyond your request should stop before it changes the remot
 | Skill | Use it when you want to | Example request |
 | --- | --- | --- |
 | [UI Stress Test](ui-stress-test/) | Reproduce layout problems with extreme content and narrow widths. | `Use $ui-stress-test to find clipping in this dialog with long labels.` |
+| [Visual UI QA](visual-ui-qa/) | Find layout and interaction problems in a running web app. | `Use $visual-ui-qa to check that the menu opens and closes by mouse and keyboard on phone and desktop layouts.` |
 | [Form Flow Fixer](form-flow-fixer/) | Repair validation, submission and recovery problems. | `Use $form-flow-fixer to preserve input after a failed submission and test keyboard retry.` |
 | [UI State Completeness](ui-state-completeness/) | Check loading, empty, error and out-of-order states. | `Use $ui-state-completeness to check what happens when an older search finishes last.` |
 | [Design System Fit](design-system-fit/) | Apply the product's existing components and visual conventions. | `Use $design-system-fit to build this screen with our existing controls.` |

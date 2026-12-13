@@ -1,0 +1,4 @@
+interface:
+  display_name: "Visual UI QA"
+  short_description: "Check responsive layouts and real interaction paths"
+  default_prompt: "Use $visual-ui-qa to check the running interface across relevant sizes and states. Report reproducible issues, and verify any fixes I authorize."
