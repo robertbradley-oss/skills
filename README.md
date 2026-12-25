@@ -33,6 +33,7 @@ Codex and check the skill list. See [OpenAI's skills guide](https://developers.o
 | Skill | Use it when you want to | Example request |
 | --- | --- | --- |
 | [GamePlan](gameplan/) | Recall an agreement, check progress or update `GAMEPLAN.md`. | `Use $gameplan to compare this proposal with our agreed scope. Leave the plan unchanged.` |
+| [Finish the List](finish-the-list/) | Track changes to a list of tasks across projects and verify each result. | `Use $finish-the-list to finish the remaining items, keeping the release on hold.` |
 | [Next Best Move](next-best-move/) | Choose one priority using the latest project evidence. | `Use $next-best-move to recommend one action and tell me how to verify it.` |
 | [Tunnel](tunnel/) | Check whether repeated work still serves the original goal. | `Use $tunnel to check whether another benchmark run would change our decision.` |
 | [Clean Up](clean-up/) | Finish an implementation or audit workspace clutter. | `Use $clean-up to review leftover files without moving or deleting anything.` |

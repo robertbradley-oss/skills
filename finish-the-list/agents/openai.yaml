@@ -1,0 +1,4 @@
+interface:
+  display_name: "Finish the List"
+  short_description: "Track what changed and finish each agreed item"
+  default_prompt: "Use $finish-the-list to check our original list against later decisions and finish the work I authorized."
